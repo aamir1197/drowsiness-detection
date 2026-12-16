@@ -1,0 +1,642 @@
+[
+  {
+    "id": "ddtab",
+    "type": "tab",
+    "label": "Drowsiness monitor",
+    "disabled": false,
+    "info": "Smart Driver Drowsiness Detection & Alert System: live monitor for the ESP32 edge node.\nTopics: vitcps/aamir1197/drowsiness/driver/sensor, alert, status. Change the topic prefix in the three MQTT-in nodes if you changed it in the firmware."
+  },
+  {
+    "id": "ddbroker",
+    "type": "mqtt-broker",
+    "name": "HiveMQ public broker",
+    "broker": "broker.hivemq.com",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "15",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "dduitab",
+    "type": "ui_tab",
+    "name": "Driver monitor",
+    "icon": "dashboard",
+    "order": 1,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "dduibase",
+    "type": "ui_base",
+    "theme": {
+      "name": "theme-light",
+      "lightTheme": {
+        "default": "#0094CE",
+        "baseColor": "#d92f17",
+        "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
+        "edited": true,
+        "reset": false
+      },
+      "darkTheme": {
+        "default": "#097479",
+        "baseColor": "#097479",
+        "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif",
+        "edited": false
+      },
+      "customTheme": {
+        "name": "Untitled Theme 1",
+        "default": "#4B7930",
+        "baseColor": "#4B7930",
+        "baseFont": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
+      },
+      "themeState": {
+        "base-color": {
+          "default": "#0094CE",
+          "value": "#d92f17",
+          "edited": true
+        },
+        "page-titlebar-backgroundColor": {
+          "value": "#d92f17",
+          "edited": false
+        },
+        "page-backgroundColor": {
+          "value": "#fafafa",
+          "edited": false
+        },
+        "page-sidebar-backgroundColor": {
+          "value": "#ffffff",
+          "edited": false
+        },
+        "group-textColor": {
+          "value": "#e04d36",
+          "edited": false
+        },
+        "group-borderColor": {
+          "value": "#ffffff",
+          "edited": false
+        },
+        "group-backgroundColor": {
+          "value": "#ffffff",
+          "edited": false
+        },
+        "widget-textColor": {
+          "value": "#111111",
+          "edited": false
+        },
+        "widget-backgroundColor": {
+          "value": "#d92f17",
+          "edited": false
+        },
+        "widget-borderColor": {
+          "value": "#ffffff",
+          "edited": false
+        },
+        "base-font": {
+          "value": "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif"
+        }
+      },
+      "angularTheme": {
+        "primary": "indigo",
+        "accents": "blue",
+        "warn": "red",
+        "background": "grey",
+        "palette": "light"
+      }
+    },
+    "site": {
+      "name": "Drowsiness monitor",
+      "hideToolbar": "false",
+      "allowSwipe": "false",
+      "lockMenu": "false",
+      "allowTempTheme": "true",
+      "dateFormat": "DD/MM/YYYY",
+      "sizes": {
+        "sx": 48,
+        "sy": 48,
+        "gx": 6,
+        "gy": 6,
+        "cx": 6,
+        "cy": 6,
+        "px": 0,
+        "py": 0
+      }
+    }
+  },
+  {
+    "id": "ddgstate",
+    "type": "ui_group",
+    "name": "Driver state",
+    "tab": "dduitab",
+    "order": 1,
+    "disp": true,
+    "width": "8",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "ddgcomm",
+    "type": "ui_group",
+    "name": "Communication (MQTT)",
+    "tab": "dduitab",
+    "order": 2,
+    "disp": true,
+    "width": "8",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "ddgtrend",
+    "type": "ui_group",
+    "name": "Live trends",
+    "tab": "dduitab",
+    "order": 3,
+    "disp": true,
+    "width": "16",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "ddgear",
+    "type": "ui_gauge",
+    "z": "ddtab",
+    "name": "",
+    "group": "ddgstate",
+    "order": 1,
+    "width": "4",
+    "height": "3",
+    "gtype": "gage",
+    "title": "Eye aspect ratio (EAR)",
+    "label": "",
+    "format": "{{value | number:3}}",
+    "min": 0,
+    "max": "0.5",
+    "colors": [
+      "#d92f17",
+      "#e6a700",
+      "#2e9e44"
+    ],
+    "seg1": "0.25",
+    "seg2": "0.28",
+    "diff": false,
+    "className": "",
+    "wires": [],
+    "x": 860,
+    "y": 60
+  },
+  {
+    "id": "ddgtilt",
+    "type": "ui_gauge",
+    "z": "ddtab",
+    "name": "",
+    "group": "ddgstate",
+    "order": 2,
+    "width": "4",
+    "height": "3",
+    "gtype": "gage",
+    "title": "Head tilt",
+    "label": "degrees",
+    "format": "{{value | number:1}}",
+    "min": 0,
+    "max": "60",
+    "colors": [
+      "#2e9e44",
+      "#e6a700",
+      "#d92f17"
+    ],
+    "seg1": "10",
+    "seg2": "15",
+    "diff": false,
+    "className": "",
+    "wires": [],
+    "x": 860,
+    "y": 110
+  },
+  {
+    "id": "ddtstatus",
+    "type": "ui_template",
+    "z": "ddtab",
+    "group": "ddgstate",
+    "name": "System status",
+    "order": 3,
+    "width": "8",
+    "height": "1",
+    "format": "<div style=\"display:flex;justify-content:space-between;align-items:center;width:100%;height:100%\"><span>System status</span><b ng-style=\"{color: msg.color || 'inherit'}\">{{msg.payload}}</b></div>",
+    "storeOutMessages": true,
+    "fwdInMessages": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "wires": [
+      []
+    ],
+    "x": 860,
+    "y": 160
+  },
+  {
+    "id": "ddtact",
+    "type": "ui_text",
+    "z": "ddtab",
+    "group": "ddgstate",
+    "order": 4,
+    "width": "8",
+    "height": "1",
+    "name": "",
+    "label": "Actuators",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": "",
+    "color": "#000000",
+    "wires": [],
+    "x": 860,
+    "y": 210
+  },
+  {
+    "id": "ddtcam",
+    "type": "ui_template",
+    "z": "ddtab",
+    "group": "ddgstate",
+    "name": "Camera link",
+    "order": 5,
+    "width": "8",
+    "height": "1",
+    "format": "<div style=\"display:flex;justify-content:space-between;align-items:center;width:100%;height:100%\"><span>Camera link</span><b ng-style=\"{color: msg.color || 'inherit'}\">{{msg.payload}}</b></div>",
+    "storeOutMessages": true,
+    "fwdInMessages": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "wires": [
+      []
+    ],
+    "x": 860,
+    "y": 260
+  },
+  {
+    "id": "ddcear",
+    "type": "ui_chart",
+    "z": "ddtab",
+    "name": "",
+    "group": "ddgtrend",
+    "order": 1,
+    "width": "8",
+    "height": "5",
+    "label": "EAR (last 2 min)",
+    "chartType": "line",
+    "legend": "false",
+    "xformat": "HH:mm:ss",
+    "interpolate": "linear",
+    "nodata": "Waiting for data",
+    "dot": false,
+    "ymin": "0",
+    "ymax": "0.5",
+    "removeOlder": "2",
+    "removeOlderPoints": "",
+    "removeOlderUnit": "60",
+    "cutout": 0,
+    "useOneColor": false,
+    "useUTC": false,
+    "colors": [
+      "#d92f17",
+      "#aec7e8",
+      "#ff7f0e",
+      "#2ca02c",
+      "#98df8a",
+      "#d62728",
+      "#ff9896",
+      "#9467bd",
+      "#c5b0d5"
+    ],
+    "outputs": 1,
+    "useDifferentColor": false,
+    "className": "",
+    "wires": [
+      []
+    ],
+    "x": 860,
+    "y": 310
+  },
+  {
+    "id": "ddctilt",
+    "type": "ui_chart",
+    "z": "ddtab",
+    "name": "",
+    "group": "ddgtrend",
+    "order": 2,
+    "width": "8",
+    "height": "5",
+    "label": "Head tilt in degrees (last 2 min)",
+    "chartType": "line",
+    "legend": "false",
+    "xformat": "HH:mm:ss",
+    "interpolate": "linear",
+    "nodata": "Waiting for data",
+    "dot": false,
+    "ymin": "0",
+    "ymax": "60",
+    "removeOlder": "2",
+    "removeOlderPoints": "",
+    "removeOlderUnit": "60",
+    "cutout": 0,
+    "useOneColor": false,
+    "useUTC": false,
+    "colors": [
+      "#111111",
+      "#aec7e8",
+      "#ff7f0e",
+      "#2ca02c",
+      "#98df8a",
+      "#d62728",
+      "#ff9896",
+      "#9467bd",
+      "#c5b0d5"
+    ],
+    "outputs": 1,
+    "useDifferentColor": false,
+    "className": "",
+    "wires": [
+      []
+    ],
+    "x": 860,
+    "y": 360
+  },
+  {
+    "id": "ddtraw",
+    "type": "ui_template",
+    "z": "ddtab",
+    "group": "ddgcomm",
+    "name": "Last MQTT message",
+    "order": 3,
+    "width": "8",
+    "height": "3",
+    "format": "<div style=\"font-size:13px;opacity:.7;margin-bottom:4px\">Last MQTT message</div><div style=\"font-family:monospace;font-size:11px;line-height:1.35;word-break:break-all;white-space:normal\">{{msg.payload}}</div>",
+    "storeOutMessages": true,
+    "fwdInMessages": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "wires": [
+      []
+    ],
+    "x": 860,
+    "y": 410
+  },
+  {
+    "id": "ddtloss",
+    "type": "ui_text",
+    "z": "ddtab",
+    "group": "ddgcomm",
+    "order": 2,
+    "width": "8",
+    "height": "1",
+    "name": "",
+    "label": "Telemetry",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "style": false,
+    "font": "",
+    "fontSize": "",
+    "color": "#000000",
+    "wires": [],
+    "x": 860,
+    "y": 460
+  },
+  {
+    "id": "ddfsplit",
+    "type": "function",
+    "z": "ddtab",
+    "name": "Split telemetry fields",
+    "func": "// Split one telemetry message from the ESP32 into the dashboard widgets.\n// Outputs: 1 EAR gauge, 2 tilt gauge, 3 status, 4 actuators, 5 camera link,\n//          6 EAR chart, 7 tilt chart, 8 raw message, 9 received / missed counter.\nconst d = msg.payload;\nif (typeof d !== 'object' || d === null) return null;\n\nconst colours = { NORMAL: '#2e9e44', DROWSY: '#e67e00', TILT_WARN: '#c9a000', CRITICAL: '#d92f17' };\nconst ear = (typeof d.ear === 'number') ? d.ear : null;   // null when no face / camera lost\nconst tilt = Number(d.tilt) || 0;\n\n// Message-loss counter from the sequence numbers (a jump from 41 to 43 = 1 missed).\nlet s = context.get('seq') || { last: null, received: 0, missed: 0 };\nif (s.last !== null && d.seq > s.last + 1) s.missed += d.seq - s.last - 1;\nif (s.last !== null && d.seq <= s.last) s = { last: null, received: 0, missed: 0 };  // ESP32 restarted\ns.received += 1;\ns.last = d.seq;\ncontext.set('seq', s);\nconst loss = 100 * s.missed / (s.received + s.missed);\n\nconst act = [\n    'Buzzer ' + (d.buzzer ? 'ON' : 'off'),\n    'LED ' + (d.led ? 'ON' : 'off'),\n    'Servo ' + (d.servo ? 'sweeping' : 'idle')\n].join(' · ');\n\nreturn [\n    ear === null ? null : { payload: ear },\n    { payload: tilt },\n    { payload: d.alert, color: colours[d.alert] || '#111' },\n    { payload: act },\n    { payload: d.vision === 'OK' ? 'OK' : 'LOST', color: d.vision === 'OK' ? '#2e9e44' : '#d92f17' },\n    ear === null ? null : { topic: 'EAR', payload: ear },\n    { topic: 'Tilt', payload: tilt },\n    { payload: JSON.stringify(d) },\n    { payload: `received ${s.received} · missed ${s.missed} · loss ${loss.toFixed(1)} %` }\n];",
+    "outputs": 9,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "ddgear"
+      ],
+      [
+        "ddgtilt"
+      ],
+      [
+        "ddtstatus"
+      ],
+      [
+        "ddtact"
+      ],
+      [
+        "ddtcam"
+      ],
+      [
+        "ddcear"
+      ],
+      [
+        "ddctilt"
+      ],
+      [
+        "ddtraw"
+      ],
+      [
+        "ddtloss"
+      ]
+    ],
+    "x": 520,
+    "y": 210
+  },
+  {
+    "id": "ddinsensor",
+    "type": "mqtt in",
+    "z": "ddtab",
+    "name": "sensor",
+    "topic": "vitcps/aamir1197/drowsiness/driver/sensor",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "ddbroker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "wires": [
+      [
+        "ddfsplit"
+      ]
+    ],
+    "x": 200,
+    "y": 210
+  },
+  {
+    "id": "ddtdev",
+    "type": "ui_template",
+    "z": "ddtab",
+    "group": "ddgcomm",
+    "name": "ESP32 device",
+    "order": 1,
+    "width": "8",
+    "height": "1",
+    "format": "<div style=\"display:flex;justify-content:space-between;align-items:center;width:100%;height:100%\"><span>ESP32 device</span><b ng-style=\"{color: msg.color || 'inherit'}\">{{msg.payload}}</b></div>",
+    "storeOutMessages": true,
+    "fwdInMessages": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "wires": [
+      []
+    ],
+    "x": 860,
+    "y": 560
+  },
+  {
+    "id": "ddfdev",
+    "type": "function",
+    "z": "ddtab",
+    "name": "Format device status",
+    "func": "// \"online\" when the ESP32 connects; \"offline\" from its Last Will if it disappears.\nconst online = String(msg.payload).trim() === 'online';\nreturn { payload: online ? 'ONLINE' : 'OFFLINE', color: online ? '#2e9e44' : '#d92f17' };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "ddtdev"
+      ]
+    ],
+    "x": 520,
+    "y": 560
+  },
+  {
+    "id": "ddinstatus",
+    "type": "mqtt in",
+    "z": "ddtab",
+    "name": "status",
+    "topic": "vitcps/aamir1197/drowsiness/driver/status",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ddbroker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "wires": [
+      [
+        "ddfdev"
+      ]
+    ],
+    "x": 200,
+    "y": 560
+  },
+  {
+    "id": "ddtoast",
+    "type": "ui_toast",
+    "z": "ddtab",
+    "position": "top right",
+    "displayTime": "4",
+    "highlight": "",
+    "sendall": true,
+    "outputs": 0,
+    "ok": "OK",
+    "cancel": "",
+    "raw": false,
+    "className": "",
+    "topic": "",
+    "name": "Alert pop-up",
+    "wires": [],
+    "x": 860,
+    "y": 660
+  },
+  {
+    "id": "ddfpop",
+    "type": "function",
+    "z": "ddtab",
+    "name": "Build popup",
+    "func": "const a = msg.payload || {};\nconst colours = { NORMAL: '#2e9e44', DROWSY: '#e67e00', TILT_WARN: '#c9a000', CRITICAL: '#d92f17' };\nmsg.topic = 'Driver alert';\nmsg.highlight = colours[a.alert] || '#d92f17';\nmsg.payload = `${a.from} → ${a.alert}, cause: ${a.cause}`;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "ddtoast"
+      ]
+    ],
+    "x": 520,
+    "y": 660
+  },
+  {
+    "id": "ddinalert",
+    "type": "mqtt in",
+    "z": "ddtab",
+    "name": "alert",
+    "topic": "vitcps/aamir1197/drowsiness/driver/alert",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "ddbroker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "wires": [
+      [
+        "ddfpop"
+      ]
+    ],
+    "x": 200,
+    "y": 660
+  },
+  {
+    "id": "ddc1",
+    "type": "comment",
+    "z": "ddtab",
+    "name": "ESP32 telemetry → gauges, status, charts, loss counter",
+    "info": "",
+    "wires": [],
+    "x": 250,
+    "y": 160
+  },
+  {
+    "id": "ddc2",
+    "type": "comment",
+    "z": "ddtab",
+    "name": "Device online / offline (retained + Last Will)",
+    "info": "",
+    "wires": [],
+    "x": 240,
+    "y": 510
+  },
+  {
+    "id": "ddc3",
+    "type": "comment",
+    "z": "ddtab",
+    "name": "State changes → pop-up alerts",
+    "info": "",
+    "wires": [],
+    "x": 220,
+    "y": 610
+  }
+]

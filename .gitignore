@@ -3,3 +3,6 @@ __pycache__/
 .pytest_cache/
 *.dat
 *.dat.bz2
+python/logs/*
+!python/logs/.gitkeep
+build/

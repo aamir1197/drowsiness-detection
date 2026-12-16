@@ -17,6 +17,8 @@ const int ALERT_ANGLE = 90;
 Servo servo;
 bool alarmOn = false;
 
+void setAlarm(bool on);
+
 void setAlarm(bool on) {
   alarmOn = on;
   digitalWrite(LED_PIN, on ? HIGH : LOW);
@@ -28,7 +30,13 @@ void setAlarm(bool on) {
 void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
-  servo.attach(SERVO_PIN);
+  // Let ESP32Servo manage the PWM timers so the servo and the buzzer tone don't clash.
+  ESP32PWM::allocateTimer(0);
+  ESP32PWM::allocateTimer(1);
+  ESP32PWM::allocateTimer(2);
+  ESP32PWM::allocateTimer(3);
+  servo.setPeriodHertz(50);
+  servo.attach(SERVO_PIN, 500, 2400);
   setAlarm(false);
   Serial.println("alert unit ready");
 }

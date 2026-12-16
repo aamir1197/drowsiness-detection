@@ -1,19 +1,53 @@
 # Smart Driver Drowsiness Detection & Alert System
 
-Two independent sensors watch the driver. A webcam measures how open the eyes are, and an MPU6050 measures how far the head has dropped. An ESP32 fuses both into one of four alert levels, drives a buzzer, LED and servo on the spot, and streams everything over MQTT to a live Node-RED dashboard that a fleet manager could watch remotely.
-
+[![CI](https://github.com/aamir1197/drowsiness-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/aamir1197/drowsiness-detection/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
-![dlib](https://img.shields.io/badge/dlib-landmarks-008000)
 ![ESP32](https://img.shields.io/badge/ESP32-E7352C?logo=espressif&logoColor=white)
 ![MQTT](https://img.shields.io/badge/MQTT-660066?logo=mqtt&logoColor=white)
 ![Node-RED](https://img.shields.io/badge/Node--RED-8F0000?logo=nodered&logoColor=white)
 ![Wokwi](https://img.shields.io/badge/Wokwi-simulation-1A1A1A)
 
+Two independent sensors watch the driver. A webcam measures how open the eyes are, and an MPU6050 measures how far the head has dropped. An ESP32 fuses both into one of four alert levels, drives a buzzer, LED and servo on the spot, and streams everything over MQTT to a live Node-RED dashboard that a fleet manager could watch remotely.
+
+![Node-RED dashboard during a CRITICAL alert: eyes closed and head dropped](docs/dashboard-critical.png)
+
 Course project for **BECE402L, Communication for Cyber-Physical Systems**, VIT Chennai, 2025–26, built in two digital assignments (DA1 and DA2).
 Faculty: Prof. Priyadarshini R R. Team: Sreerag R, Aamir, Shyamgokul.
 
-> **About the code in this repository.** This README documents the system the team built and tested in the Wokwi simulator. The code here so far is a reference rebuild of the DA1 stage (camera → EAR → ESP32 alarm). Its EAR logic is unit-tested, and its pins match the team build, but it has not been run on the original setup. The team's DA2 files (ESP32 firmware, Python vision node, Node-RED flow) will be added next to it.
+> **About this code.** The team built and demonstrated the system in the Wokwi simulator for DA2. This repository is a complete rebuild of it, written in December 2026 from the team's DA2 design document, with the same pins, thresholds, MQTT topics, alert states and test plan. The [tests](#tests) section says what has been checked so far. It has not yet been run with a real webcam or inside Wokwi.
+
+## Quick start
+
+Start the three parts in this order: dashboard, ESP32, vision node.
+
+**1. Dashboard (Node-RED).** Install [Node.js](https://nodejs.org), then:
+
+```bash
+npm install -g --unsafe-perm node-red
+cd ~/.node-red && npm install node-red-dashboard
+node-red
+```
+
+Open http://127.0.0.1:1880, choose **Import** from the menu, pick [`node-red/flows.json`](node-red/flows.json) and press **Deploy**. The dashboard is at http://127.0.0.1:1880/ui.
+
+**2. ESP32 edge node (Wokwi).** Create a new ESP32 Arduino project on [wokwi.com](https://wokwi.com) and copy in the five files from [`esp32/sketch/`](esp32/sketch): `sketch.ino`, `fusion.h`, `config.h`, `diagram.json` and `libraries.txt`. Press play. The serial monitor shows the calibration and `[mqtt] ... ok`, and the dashboard turns ONLINE. Click the MPU6050 to tilt the "head" with its acceleration sliders: X = 0.5 g with Z = 1 g is about 27°.
+
+**3. Vision node (Python, on the PC with the webcam).**
+
+```bash
+cd python
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+# download http://dlib.net/files/shape_predictor_68_face_landmarks.dat.bz2 and unzip it here
+python drowsiness_detector.py
+```
+
+Close your eyes for 3 seconds and Wokwi and the dashboard switch to DROWSY. Press `q` to stop. The run's logs and a communication summary are saved in `python/logs/`.
+
+**No camera or Wokwi at hand?** `python python/drowsiness_detector.py --source synthetic` replays scripted eye closures, and `python tools/esp32_stub.py` stands in for the ESP32 (it speaks the same MQTT protocol). Add `--broker localhost` to both if you run your own broker.
+
+**Your own topic prefix.** The public broker is shared, so every topic starts with `vitcps/aamir1197/drowsiness/driver/`. To change it, edit `TOPIC_PREFIX` in `esp32/sketch/config.h`, pass `--prefix` to the Python scripts, and edit the three MQTT-in nodes in Node-RED.
 
 ## Why two sensors
 
@@ -47,7 +81,7 @@ flowchart LR
     ESP --> ACT
 ```
 
-The PC and the ESP32 never talk directly: every message passes through a topic on the broker. The alarm path (MPU6050 → ESP32 → actuators) stays entirely on the ESP32, so the driver is still warned if the network fails.
+The PC and the ESP32 never talk directly: every message passes through a topic on the broker. The alarm path (MPU6050 → ESP32 → actuators) stays entirely on the ESP32. In the firmware, sensing and actuation run in the Arduino `loop()`, while Wi-Fi and MQTT run in a separate FreeRTOS task, so a slow or dead network never delays the alarm.
 
 ## Eyes: the eye aspect ratio (EAR)
 
@@ -105,13 +139,13 @@ stateDiagram-v2
 
 ## MQTT design
 
-MQTT is a lightweight publish/subscribe protocol over TCP. It was chosen over HTTP because one connection stays open, the broker pushes data the moment it arrives (no polling), the header can be as small as 2 bytes, and a new dashboard can subscribe without any change on the ESP32. All topics share a unique prefix, `vitcps/<team-id>/drowsiness/driver/`, because the public broker is shared.
+MQTT is a lightweight publish/subscribe protocol over TCP. It was chosen over HTTP because one connection stays open, the broker pushes data the moment it arrives (no polling), the header can be as small as 2 bytes, and a new dashboard can subscribe without any change on the ESP32.
 
 | Topic | From → to | Rate | Example payload |
 |---|---|---|---|
 | `vision` | PC → ESP32 | 5 Hz, and at once on change | `{"seq":120,"ear":0.142,"drowsy":1,"face":1}` |
 | `ack` | ESP32 → PC | one per vision message | `{"vseq":120}` |
-| `sensor` | ESP32 → dashboard, PC | every 500 ms | `{"seq":57,"ear":0.142,"tilt":26.6,"alert":"CRITICAL","buzzer":1,"led":1,"servo":1}` |
+| `sensor` | ESP32 → dashboard, PC | every 500 ms | `{"seq":57,"ear":0.142,"vision":"OK","tilt":26.6,"alert":"CRITICAL","buzzer":1,"led":1,"servo":1,…}` |
 | `alert` | ESP32 → dashboard, PC | on state change | `{"from":"NORMAL","alert":"DROWSY","cause":"vision"}` |
 | `status` | ESP32 / broker → dashboard | on connect and on loss | `online` / `offline` (retained) |
 
@@ -119,17 +153,21 @@ MQTT is a lightweight publish/subscribe protocol over TCP. It was chosen over HT
 - **Retained `status`**, so a dashboard that connects late still sees the device's last state.
 - **Last Will and Testament:** the ESP32 registers `offline` when it connects, and the broker publishes it if the device disappears without disconnecting.
 - **Keep-alive of 15 s**, which is how the broker notices a dead device.
-- **JSON payloads**, easy to read in C++, JavaScript and Python.
+- **JSON payloads**, easy to read in C++, JavaScript and Python. `ear` is `null` when there is no face or the camera link is lost.
 
 ## Dashboard (Node-RED)
 
-The Node-RED flow subscribes to the topics and shows three groups:
+The flow subscribes to `sensor`, `status` and `alert` and shows three groups:
 
 - **Driver state:** EAR gauge (red below 0.25), head-tilt gauge (red above 15°), system status, actuators and camera link.
-- **Communication:** ESP32 online/offline (driven by the Last Will), messages received and missed, loss %, and the last raw message.
+- **Communication:** ESP32 online/offline (driven by the Last Will), messages received and missed with the loss %, and the last raw message.
 - **Live trends:** EAR and tilt charts over the last 2 minutes.
 
-Every state change also pops up a toast such as "NORMAL → DROWSY, cause: vision".
+Every state change also pops up an alert such as "TILT_WARN → CRITICAL, cause: vision+tilt".
+
+| A state change pops up an alert | Camera lost and device offline |
+|---|---|
+| ![TILT_WARN with an alert pop-up](docs/dashboard-alert.png) | ![Camera link LOST, ESP32 OFFLINE, tilt alarm still on](docs/dashboard-failover.png) |
 
 ## Measuring the link
 
@@ -145,15 +183,21 @@ sequenceDiagram
     Note over PC: RTT = arrival − send, both on the PC clock
 ```
 
-- **Latency:** round-trip time = arrival time − send time. Both times come from the PC's own clock, so no clock synchronisation is needed, and one-way latency ≈ RTT / 2. The script reports mean, median, 95th percentile, minimum and maximum.
-- **Loss on the vision link:** a vision message with no ack within 2 s counts as lost.
-- **Loss on telemetry:** every `sensor` message carries a sequence number, so a jump from 41 to 43 means one was missed.
+**RTT = t_ack − t_sent**, and one-way latency ≈ RTT / 2
 
-In the first dashboard test, 0 of 62 telemetry messages were missed. The latency figures go through the public broker and Wokwi's simulated network, so a local broker would be faster.
+- **RTT** is the round-trip time, in milliseconds.
+- **t_sent** is the PC's clock when it published vision message n.
+- **t_ack** is the PC's clock when the ack for n arrived.
+
+Both times come from the same clock, so no clock synchronisation is needed. The vision node reports the mean, median, 95th percentile, minimum and maximum.
+
+**Loss % = lost / (acked + lost) × 100**, where a vision message with no ack within 2 s counts as lost. Telemetry loss comes from sequence numbers instead: every `sensor` message is numbered, so a jump from 41 to 43 means one was missed.
+
+When the vision node stops, it writes `summary_<time>.txt` with these numbers, plus CSV logs of every vision message, round trip, telemetry message and alert (`alert_log_<time>.csv`). In the team's first dashboard test, 0 of 62 telemetry messages were missed. Latency through the public broker and Wokwi's simulated network will be far higher than on a local broker.
 
 ## Tests
 
-Tilt is set with the MPU6050's accel-X slider in Wokwi (with Z = 1 g); the eyes are a real webcam.
+The DA2 test plan. Tilt is set with the MPU6050's accel-X slider in Wokwi (with Z = 1 g); the eyes are the real webcam.
 
 | Test | Driver | Tilt | Expected state | Actuators | Dashboard |
 |---|---|---|---|---|---|
@@ -165,11 +209,21 @@ Tilt is set with the MPU6050's accel-X slider in Wokwi (with Z = 1 g); the eyes 
 | TC6 Camera link lost | Python window closed | ≈ 31° | `TILT_WARN` continues | buzzer + LED stay on | camera link LOST within 2 s |
 | TC7 Device lost | Wokwi simulation stopped | – | – | – | ESP32 OFFLINE (Last Will) |
 
+**Automated checks** (run by [CI](.github/workflows/ci.yml) on every push):
+
+- **Fusion logic on the host** ([`tests/firmware/test_fusion.cpp`](tests/firmware/test_fusion.cpp)): the exact `fusion.h` the ESP32 runs, through TC1–TC7 in simulated time, plus the tilt maths (the 26.6° example), the 1 s hold, the 2 s vision timeout, `millis()` wrap-around, the pulsed buzzer and the servo sweep. 339 checks.
+- **Firmware builds** for the ESP32 (Arduino core 3.0.7), both the DA2 edge node and the DA1 serial unit.
+- **Python** ([`tests/`](tests)): the EAR maths and 48-frame rule, 5 Hz and on-change publishing, the latency and loss maths, and an end-to-end run over a real local MQTT broker with the ESP32 stand-in: about 8 s of scripted eyes, zero lost messages, and the expected `NORMAL → DROWSY → NORMAL` alerts.
+
+**Checked by hand** with Node-RED 4.1 and node-red-dashboard 3.6 on a local broker: the gauges, charts, status colours and pop-ups through NORMAL, DROWSY, TILT_WARN and CRITICAL; camera link LOST after killing the vision node (TC6); and OFFLINE from the Last Will after killing the ESP32 stand-in (TC7).
+
+**Still to do on the real setup:** run the firmware inside Wokwi and the vision node with a real webcam, then copy the numbers from `summary_*.txt` into this README.
+
 ## What changed from the written design
 
 | Area | First design | What was built | Why |
 |---|---|---|---|
-| PC → ESP32 link | USB serial | MQTT `vision` topic | A browser-based Wokwi simulation can't open the PC's serial port. A physical build would use serial, as in DA1. |
+| PC → ESP32 link | USB serial | MQTT `vision` topic | A browser-based Wokwi simulation can't open the PC's serial port. A physical build can use serial, as in DA1 ([`esp32/da1_serial`](esp32/da1_serial)). |
 | Head tilt | `abs(accel.y) > 15` | Angle from a calibrated upright pose, > 15° for 1 s | accel.y is in m/s² and gravity is only 9.81 m/s², so the old check would almost never trigger. |
 | Main loop | `delay(500)` | Non-blocking `millis()` timers | The delay froze MQTT and the sensor for half a second on every loop. |
 | Reliability | not covered | Vision timeout, Last Will, sequence numbers, ack-based latency | Turns latency and loss into measured numbers instead of assumptions. |
@@ -178,36 +232,38 @@ Tilt is set with the MPU6050's accel-X slider in Wokwi (with Z = 1 g); the eyes 
 
 - The hardware is simulated, and head tilt comes from sliders, not a sensor worn by a driver.
 - Fixed thresholds (EAR 0.25, tilt 15°) won't suit every face, driver or lighting. Per-driver calibration or a learned classifier would.
-- The public broker has no login or encryption. A real deployment would use a private broker (such as Mosquitto) with a password and TLS on port 8883.
+- The public broker has no login or encryption, so anyone could read these topics. A real deployment would use a private broker (such as Mosquitto) with a password and TLS on port 8883.
 - dlib's face detector struggles in the dark and with sunglasses; an infrared camera would help at night.
 - Vision runs on a PC. In a car it would run on an edge board such as a Raspberry Pi or an ESP32-S3 camera board.
 - Further ideas: yawn detection with the mouth aspect ratio, a Kalman filter to fuse the accelerometer and gyroscope, stored history for fatigue analytics, and GPS with SMS alerts to a fleet manager.
 
-## Reference code in this repo (DA1 stage)
+## Repository layout
 
 | Path | What it is |
 |---|---|
-| `detector/ear.py` | EAR maths and the 48-frame rule |
-| `detector/detect.py` | Webcam loop: OpenCV + dlib, sends `1`/`0` to the ESP32 over serial |
-| `firmware/esp32_alert/` | ESP32 sketch: buzzer, red LED, servo |
-| `wokwi/diagram.json` | Wokwi wiring for the sketch |
-| `tests/` | Unit tests for the EAR logic |
+| [`esp32/sketch/`](esp32/sketch) | DA2 edge-node firmware and its Wokwi project: `sketch.ino`, `fusion.h` (the decision logic), `config.h` (Wi-Fi, broker, pins), `diagram.json`, `libraries.txt` |
+| [`esp32/da1_serial/`](esp32/da1_serial) | DA1 alert unit: buzzer, LED and servo driven by `1`/`0` over USB serial |
+| [`python/drowsiness_detector.py`](python/drowsiness_detector.py) | DA2 vision node: webcam, EAR, MQTT, latency and loss, CSV logs |
+| [`python/ear.py`](python/ear.py), [`python/linkstats.py`](python/linkstats.py) | EAR maths and the 48-frame rule; round-trip and loss statistics |
+| [`python/da1_serial_detector.py`](python/da1_serial_detector.py) | DA1 vision script that talks to the ESP32 over serial |
+| [`node-red/flows.json`](node-red/flows.json) | The dashboard flow |
+| [`tools/esp32_stub.py`](tools/esp32_stub.py) | A stand-in for the ESP32, for testing the PC side without Wokwi |
+| [`tests/`](tests) | Python tests and the host tests for `fusion.h` |
 
-1. `pip install -r detector/requirements.txt` (dlib needs CMake and a C++ compiler, or use the prebuilt `dlib-bin` wheel).
-2. Download `shape_predictor_68_face_landmarks.dat` from [dlib.net](http://dlib.net/files/shape_predictor_68_face_landmarks.dat.bz2) and unzip it into `detector/`.
-3. Flash `firmware/esp32_alert/esp32_alert.ino` (needs the ESP32Servo library).
-4. Run `python detector/detect.py --port COM5`, or `--no-serial` to try it without the board. Press `q` to quit.
-
-**In Wokwi:** start a new ESP32 project on [wokwi.com](https://wokwi.com), paste the sketch and `wokwi/diagram.json`, run it, and type `1` or `0` in the serial monitor.
-**Tests:** `python -m pytest tests`
-
-### Wiring (same as the team build)
+## Wiring
 
 | ESP32 pin | Part |
 |---|---|
 | GPIO 18 | Buzzer |
 | GPIO 5 | 220 Ω resistor → red LED |
 | GPIO 19 | Servo signal (servo on 5 V) |
-| GPIO 21 / 22 | MPU6050 SDA / SCL on 3.3 V (DA2) |
+| GPIO 21 / 22 | MPU6050 SDA / SCL (MPU6050 on 3.3 V) |
 
-The 220 Ω resistor limits the LED current: I = (V_GPIO − V_LED) / R = (3.3 − 2) / 220 ≈ 6 mA, where I is the LED current, V_GPIO = 3.3 V is the pin voltage, V_LED ≈ 2 V is the red LED's forward voltage and R = 220 Ω. That is safe for both the LED and the ESP32 pin.
+The 220 Ω resistor limits the LED current: **I = (V_GPIO − V_LED) / R** = (3.3 − 2) / 220 ≈ 6 mA.
+
+- **I** is the LED current.
+- **V_GPIO** = 3.3 V is the ESP32 pin's output voltage.
+- **V_LED** ≈ 2 V is the red LED's forward voltage.
+- **R** = 220 Ω is the resistor.
+
+6 mA is safe for both the LED and the ESP32 pin.

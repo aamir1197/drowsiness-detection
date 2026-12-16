@@ -1,9 +1,4 @@
-import os
-import sys
-
 import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "detector"))
 
 from ear import CONSEC_FRAMES, DrowsinessMonitor, eye_aspect_ratio, mean_ear  # noqa: E402
 

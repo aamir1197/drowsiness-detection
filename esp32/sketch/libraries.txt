@@ -1,0 +1,7 @@
+# Wokwi installs these from the Arduino library registry
+Adafruit MPU6050
+Adafruit Unified Sensor
+Adafruit BusIO
+PubSubClient
+ArduinoJson
+ESP32Servo

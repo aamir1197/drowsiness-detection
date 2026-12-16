@@ -1,0 +1,4 @@
+opencv-python>=4.8
+dlib-bin>=19.24      # prebuilt dlib; use "dlib" instead if you have CMake and a C++ compiler
+paho-mqtt>=2.0
+pyserial>=3.5        # only for da1_serial_detector.py

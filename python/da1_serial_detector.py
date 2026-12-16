@@ -1,9 +1,9 @@
-"""Webcam drowsiness detector: OpenCV + dlib landmarks -> EAR -> ESP32 alert over serial.
+"""DA1 webcam drowsiness detector: OpenCV + dlib landmarks -> EAR -> ESP32 alert over USB serial.
 
 Usage:
-  python detect.py --port COM5            # Windows
-  python detect.py --port /dev/ttyUSB0    # Linux
-  python detect.py --no-serial            # run without the ESP32
+  python da1_serial_detector.py --port COM5            # Windows
+  python da1_serial_detector.py --port /dev/ttyUSB0    # Linux
+  python da1_serial_detector.py --no-serial            # run without the ESP32
 
 Serial protocol (115200 baud): one byte per state change.
   b"1"  drowsy -> ESP32 turns on buzzer and red LED, moves the servo

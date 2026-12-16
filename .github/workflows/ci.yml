@@ -1,0 +1,40 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  python:
+    name: Python vision node (unit + end-to-end over MQTT)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install paho-mqtt amqtt pytest
+      - run: python -m pytest -v tests
+
+  firmware-logic:
+    name: ESP32 fusion logic (host tests, TC1-TC7)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -I esp32/sketch tests/firmware/test_fusion.cpp -o test_fusion
+      - run: ./test_fusion
+
+  firmware-build:
+    name: ESP32 firmware build
+    runs-on: ubuntu-latest
+    env:
+      ESP32_INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          arduino-cli core update-index --additional-urls "$ESP32_INDEX"
+          arduino-cli core install esp32:esp32@3.0.7 --additional-urls "$ESP32_INDEX"
+          arduino-cli lib install "Adafruit MPU6050" "Adafruit Unified Sensor" "Adafruit BusIO" PubSubClient ArduinoJson ESP32Servo
+      - name: DA2 edge node
+        run: arduino-cli compile -b esp32:esp32:esp32 --warnings default esp32/sketch
+      - name: DA1 serial alert unit
+        run: arduino-cli compile -b esp32:esp32:esp32 --warnings default esp32/da1_serial
