@@ -2,13 +2,15 @@
 // Listens on USB serial (115200 baud) for one-byte commands from detect.py:
 //   '1' -> drowsy: buzzer on, red LED on, servo to ALERT_ANGLE
 //   '0' -> awake:  everything off, servo back to REST_ANGLE
+// Pins match the team build: buzzer GPIO 18, red LED GPIO 5 (via 220 ohm), servo GPIO 19.
 // Needs the ESP32Servo library (Arduino Library Manager).
 
 #include <ESP32Servo.h>
 
-const int BUZZER_PIN = 25;
-const int LED_PIN = 26;
-const int SERVO_PIN = 27;
+const int BUZZER_PIN = 18;
+const int LED_PIN = 5;
+const int SERVO_PIN = 19;
+const int TONE_HZ = 2000;
 const int REST_ANGLE = 0;
 const int ALERT_ANGLE = 90;
 
@@ -18,7 +20,8 @@ bool alarmOn = false;
 void setAlarm(bool on) {
   alarmOn = on;
   digitalWrite(LED_PIN, on ? HIGH : LOW);
-  if (!on) noTone(BUZZER_PIN);
+  if (on) tone(BUZZER_PIN, TONE_HZ);
+  else noTone(BUZZER_PIN);
   servo.write(on ? ALERT_ANGLE : REST_ANGLE);
 }
 
@@ -35,10 +38,6 @@ void loop() {
     char c = Serial.read();
     if (c == '1') setAlarm(true);
     else if (c == '0') setAlarm(false);
-  }
-  // Pulse the buzzer while the alarm is on so it is hard to ignore.
-  if (alarmOn) {
-    tone(BUZZER_PIN, (millis() / 250) % 2 ? 2000 : 1500);
   }
   delay(10);
 }
